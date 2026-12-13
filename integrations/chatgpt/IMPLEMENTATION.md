@@ -92,4 +92,4 @@ scripts/tunnel.mjs 操作官方 CLI 的 runtimes connect、runtimes status --jso
 - 直接啟動打包後的 STDIO 入口，完成 MCP `initialize` 與 `tools/list`；回傳 `codex-taskboard`，且 `open_taskboard` metadata 含 `global` 與 `thread` entrypoints。實作代理依身分檔及專案規範檢查目前改動，未發現需修正的具體缺陷。可重用的實作角色檔位於 `agents/taskboard-chatgpt-implementer/AGENT.md`。
 - ChatGPT Desktop 尚未安裝此本機 Plugin，因此尚不能確認它已出現在側欄。未執行測試套件、未修改 ChatGPT App 設定，也未部署。
 - 下一步由 ChatGPT Desktop 重新載入此工作樹的 repo marketplace，在 Plugins Directory 選擇 `Codex Taskboard` 並安裝，再確認側欄入口可開啟。
-- 使用者要求推送後，已建立本機 commit；GitHub HTTPS 未提供可用認證，SSH 身分沒有 repo 寫入權，GitHub 連接器回報 `pull=true`、`push=false`。遠端分支尚未建立；需改用具寫入權的帳號才能推送。
+- 推送至原 repo `chuspeeism/dashi-taskboard` 受寫入權限阻擋後，使用者指定改推至其 `kentlin0919/dashi-taskboard` fork。已新增 `kentlin0919` Git 遠端，將 `c66c696` 推送到 `fix/chatgpt-desktop-plugin`，並讀回確認遠端 SHA 相同。`origin` 仍指向原 repo；未修改原 repo `main`，也未建立 PR。
