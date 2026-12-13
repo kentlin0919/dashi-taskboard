@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "codex-taskboard": {
+      "type": "stdio",
+      "command": "./scripts/run-chatgpt-plugin.sh",
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {
+        "ALLOWED_PROJECT_IDS": "da1011cd-4307-4d52-affc-83e5930b62a9"
+      }
+    }
+  }
+}

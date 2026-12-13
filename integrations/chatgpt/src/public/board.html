@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Codex Taskboard</title>
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-color: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary-color: #2563eb;
+      --primary-hover: #1d4ed8;
+      --col-backlog: #64748b;
+      --col-todo: #0284c7;
+      --col-progress: #d97706;
+      --col-review: #7c3aed;
+      --col-blocked: #dc2626;
+      --col-done: #16a34a;
+      --col-canceled: #94a3b8;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #0f172a;
+        --bg-surface: #1e293b;
+        --bg-subtle: #334155;
+        --border-color: #334155;
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --primary-color: #3b82f6;
+        --primary-hover: #60a5fa;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+    }
+
+    header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text-primary);
+    }
+
+    .brand-badge {
+      background: var(--primary-color);
+      color: white;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: var(--radius-sm);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select, button, input, textarea {
+      font-family: inherit;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 500;
+      background: var(--bg-subtle);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button:hover { background: var(--border-color); }
+    button.primary {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .boundary-banner {
+      background: rgba(37, 99, 235, 0.08);
+      border-bottom: 1px solid rgba(37, 99, 235, 0.18);
+      padding: 8px 18px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .board-container {
+      flex: 1;
+      padding: 16px;
+      overflow-x: auto;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .column {
+      flex: 1;
+      min-width: 220px;
+      max-width: 280px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 120px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .column-header {
+      padding: 12px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .column-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .column-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .count-badge {
+      background: var(--border-color);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 12px;
+    }
+
+    .cards-list {
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--primary-color);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-id {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+
+    .card-version {
+      font-size: 10px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      padding: 1px 5px;
+      border-radius: var(--radius-sm);
+    }
+
+    .card-title {
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.35;
+      font-size: 13px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .priority-badge {
+      text-transform: capitalize;
+      font-weight: 600;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .priority-high, .priority-urgent { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+    .priority-medium { background: rgba(245, 158, 11, 0.15); color: #d97706; }
+    .priority-low, .priority-none { background: rgba(100, 116, 139, 0.15); color: #64748b; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+    .modal {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 650px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title-box { display: flex; flex-direction: column; gap: 4px; }
+    .modal-id { font-size: 12px; font-family: monospace; color: var(--text-muted); font-weight: 600; }
+    .modal-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+    .modal-close { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; padding: 4px 8px; }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      background: var(--bg-subtle);
+      padding: 12px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+    }
+
+    .detail-item { display: flex; flex-direction: column; gap: 2px; }
+    .detail-label { color: var(--text-muted); font-size: 11px; }
+    .detail-value { font-weight: 500; }
+
+    .description-box {
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      padding: 12px;
+      border-radius: var(--radius-md);
+    }
+
+    .status-updater-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-subtle);
+      padding: 12px;
+      border-radius: var(--radius-md);
+    }
+
+    .comments-section { display: flex; flex-direction: column; gap: 12px; }
+    .comments-list { display: flex; flex-direction: column; gap: 10px; }
+    .comment-item {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .comment-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .comment-author { font-weight: 600; color: var(--text-secondary); }
+    .comment-body-text { font-size: 13px; line-height: 1.4; white-space: pre-wrap; }
+
+    .comment-form { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .comment-form textarea { resize: vertical; min-height: 60px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s ease;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Codex Taskboard</span>
+      <span class="brand-badge">MCP Apps</span>
+    </div>
+    <div class="controls">
+      <select id="project-select" aria-label="Select Project">
+        <option value="">Loading projects…</option>
+      </select>
+      <button id="refresh-btn" title="Refresh Board">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.19"/>
+        </svg>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="boundary-banner">
+    <span>🔒 <strong>Execution Boundary:</strong> Taskboard data runs through private tunnel/local connection. Desktop automation routines run on your Mac.</span>
+    <span id="sync-status">Ready</span>
+  </div>
+
+  <main class="board-container">
+    <div class="column" data-status="backlog">
+      <div class="column-header">
+        <div class="column-title"><span class="column-indicator" style="background: var(--col-backlog);"></span><span>Backlog</span></div>
+        <span class="count-badge" id="count-backlog">0</span>
+      </div>
+      <div class="cards-list" id="col-backlog"></div>
+    </div>
+
+    <div class="column" data-status="todo">
+      <div class="column-header">
+        <div class="column-title"><span class="column-indicator" style="background: var(--col-todo);"></span><span>To Do</span></div>
+        <span class="count-badge" id="count-todo">0</span>
+      </div>
+      <div class="cards-list" id="col-todo"></div>
+    </div>
+
+    <div class="column" data-status="in_progress">
+      <div class="column-header">
+        <div class="column-title"><span class="column-indicator" style="background: var(--col-progress);"></span><span>In Progress</span></div>
+        <span class="count-badge" id="count-in_progress">0</span>
+      </div>
+      <div class="cards-list" id="col-in_progress"></div>
+    </div>
+
+    <div class="column" data-status="in_review">
+      <div class="column-header">
+        <div class="column-title"><span class="column-indicator" style="background: var(--col-review);"></span><span>In Review</span></div>
+        <span class="count-badge" id="count-in_review">0</span>
+      </div>
+      <div class="cards-list" id="col-in_review"></div>
+    </div>
+
+    <div class="column" data-status="blocked">
+      <div class="column-header">
+        <div class="column-title"><span class="column-indicator" style="background: var(--col-blocked);"></span><span>Blocked</span></div>
+        <span class="count-badge" id="count-blocked">0</span>
+      </div>
+      <div class="cards-list" id="col-blocked"></div>
+    </div>
+
+    <div class="column" data-status="done">
+      <div class="column-header">
+        <div class="column-title"><span class="column-indicator" style="background: var(--col-done);"></span><span>Done</span></div>
+        <span class="count-badge" id="count-done">0</span>
+      </div>
+      <div class="cards-list" id="col-done"></div>
+    </div>
+
+    <div class="column" data-status="canceled">
+      <div class="column-header">
+        <div class="column-title"><span class="column-indicator" style="background: var(--col-canceled);"></span><span>Canceled</span></div>
+        <span class="count-badge" id="count-canceled">0</span>
+      </div>
+      <div class="cards-list" id="col-canceled"></div>
+    </div>
+  </main>
+
+  <!-- Task Detail Modal -->
+  <div class="modal-overlay" id="task-modal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title-box">
+          <div class="modal-id" id="modal-task-id"></div>
+          <div class="modal-title" id="modal-task-title"></div>
+        </div>
+        <button class="modal-close" id="modal-close-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="status-updater-row">
+          <label for="modal-status-select" style="font-weight: 500;">Status:</label>
+          <select id="modal-status-select">
+            <option value="backlog">Backlog</option>
+            <option value="todo">To Do</option>
+            <option value="in_progress">In Progress</option>
+            <option value="in_review">In Review</option>
+            <option value="blocked">Blocked</option>
+            <option value="done">Done</option>
+            <option value="canceled">Canceled</option>
+          </select>
+          <button id="modal-update-status-btn" class="primary">Update Status</button>
+        </div>
+
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="detail-label">Priority</span>
+            <span class="detail-value" id="modal-priority">-</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Assignee</span>
+            <span class="detail-value" id="modal-assignee">-</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Version</span>
+            <span class="detail-value" id="modal-version">-</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Thread Binding</span>
+            <span class="detail-value" id="modal-binding">-</span>
+          </div>
+        </div>
+
+        <div>
+          <h4 style="font-size: 12px; margin-bottom: 6px; color: var(--text-muted); text-transform: uppercase;">Description</h4>
+          <div class="description-box" id="modal-description">No description provided.</div>
+        </div>
+
+        <div class="comments-section">
+          <h4 style="font-size: 12px; color: var(--text-muted); text-transform: uppercase;">Comments (<span id="modal-comments-count">0</span>)</h4>
+          <div class="comments-list" id="modal-comments-list"></div>
+
+          <form class="comment-form" id="add-comment-form">
+            <textarea id="comment-input" placeholder="Write a comment..." rows="2" required></textarea>
+            <div style="display: flex; justify-content: flex-end;">
+              <button type="submit" class="primary" id="submit-comment-btn">Add Comment</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="module" id="app-bundle"></script>
+</body>
+</html>
