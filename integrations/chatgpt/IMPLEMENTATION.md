@@ -93,3 +93,4 @@ scripts/tunnel.mjs 操作官方 CLI 的 runtimes connect、runtimes status --jso
 - ChatGPT Desktop 尚未安裝此本機 Plugin，因此尚不能確認它已出現在側欄。未執行測試套件、未修改 ChatGPT App 設定，也未部署。
 - 下一步由 ChatGPT Desktop 重新載入此工作樹的 repo marketplace，在 Plugins Directory 選擇 `Codex Taskboard` 並安裝，再確認側欄入口可開啟。
 - 推送至原 repo `chuspeeism/dashi-taskboard` 受寫入權限阻擋後，使用者指定改推至其 `kentlin0919/dashi-taskboard` fork。已新增 `kentlin0919` Git 遠端，將 `c66c696` 推送到 `fix/chatgpt-desktop-plugin`，並讀回確認遠端 SHA 相同。`origin` 仍指向原 repo；未修改原 repo `main`，也未建立 PR。
+- Fork 分支包含 Plugin manifest、MCP 設定、原始碼與建置腳本；`integrations/chatgpt/dist/` 由 `.gitignore` 排除，因此 GitHub 上沒有打包後的 `chatgpt-stdio.js`。本機工作樹有該建置產物，從 fork checkout 後需執行 `npm ci` 與 `npm run build`。目前 fork 沒有 GitHub Release。
